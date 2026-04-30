@@ -13,7 +13,7 @@ from threading import Thread
 
 # --- 1. YOUR API KEYS ---
 TELEGRAM_TOKEN = "8684473602:AAGVOY9Ms97qtru52IgCv1BGbVYauYJiO8s"
-GEMINI_API_KEY = "AIzaSyAAoHaaz7UrPHVuXaSvE1WPShGDPPUU3CQ"
+GEMINI_API_KEY = "AIzaSyA5qKyZfpItVvj2z_lljZhwuW43lBR2o9k"
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -53,7 +53,7 @@ async def get_aegis_response(user_text):
         system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
     )
     response = client.models.generate_content(
-        model="gemini-2.0-flash",
+        model="gemini-1.5-flash",
         contents=user_text,
         config=config,
     )
