@@ -17,7 +17,6 @@ GEMINI_API_KEY = "AIzaSyA5qKyZfpItVvj2z_lljZhwuW43lBR2o9k"
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
-# FIXED: Moving DB to /tmp/ so Render allows writing
 db = TinyDB('/tmp/db.json')
 
 # --- 3. AEGIS IDENTITY ---
@@ -44,53 +43,60 @@ def keep_alive():
     t.start()
 
 # --- 5. BOT LOGIC ---
-async def send_daily_reminder(context: ContextTypes.DEFAULT_TYPE):
-    job = context.job
-    await context.bot.send_message(chat_id=job.chat_id, text="Hey, Aegis here. Time for our daily check-in.")
-
 async def get_aegis_response(user_text):
+    # This remains ready for when the quota resets
     config = types.GenerateContentConfig(
         system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
     )
     response = client.models.generate_content(
-        model="gemini-1.5-flash-latest",
+        model="models/gemini-1.5-flash-latest",
         contents=user_text,
         config=config,
     )
     return response.text
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # CRITICAL DEBUG: This should print as soon as you text the bot
-    print(f"--- INCOMING SIGNAL DETECTED ---")
+    # CRITICAL DEBUG: This confirms the signal reached the cloud
+    print(f"--- HARDWARE TEST SIGNAL ---")
     user_text = update.message.text
     chat_id = update.effective_chat.id
-    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
-    print(f"Message: {user_text} | From: {chat_id}")
+    print(f"Message Received: {user_text} | From: {chat_id}")
 
-    try:
-        db.insert({'date': timestamp, 'text': user_text, 'chat_id': chat_id})
-    except Exception as e:
-        print(f"Database Error: {e}")
-    
-    # Simple typing action
+    # Step 1: Send typing indicator
     await context.bot.send_chat_action(chat_id=chat_id, action="typing")
 
-    aegis_reply = await get_aegis_response(user_text)
-    await update.message.reply_text(aegis_reply)
+    # Step 2: TEST BYPASS 
+    # We are sending a manual reply first to see if the "wire" is working.
+    try:
+        test_message = "Circuit Test: Signal Received! Cloud is working. Aegis is listening."
+        await update.message.reply_text(test_message)
+        print(f"Success: Test reply sent to {chat_id}")
+    except Exception as e:
+        print(f"Error sending reply: {e}")
 
 # --- 6. MAIN EXECUTION ---
+async def start_bot():
+    application = Application.builder().token(TELEGRAM_TOKEN).build()
+    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
+    
+    await application.initialize()
+    await application.start()
+    print("CIRCUIT COMPLETE. LISTENING NOW...")
+    await application.updater.start_polling()
+    
+    while True:
+        await asyncio.sleep(3600)
+
 if __name__ == "__main__":
     print("Heartbeat signal: INITIATING...")
     keep_alive()
     
-    # Wait for Render to be happy
-    time.sleep(5)
+    time.sleep(2) # Short buffer for Flask
     
     print("Aegis Identity: ONLINE")
     
-    application = Application.builder().token(TELEGRAM_TOKEN).build()
-    application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
-    
-    print("CIRCUIT COMPLETE. LISTENING NOW...")
-    application.run_polling()
+    try:
+        asyncio.run(start_bot())
+    except Exception as e:
+        print(f"CRITICAL SYSTEM ERROR: {e}")
