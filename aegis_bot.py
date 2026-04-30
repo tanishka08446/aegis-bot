@@ -12,7 +12,7 @@ from flask import Flask
 from threading import Thread
 
 # --- 1. YOUR API KEYS ---
-TELEGRAM_TOKEN = "8684473602:AAGVOY9Ms97qtru52IgCv1BGbVYauYJiO8s"
+TELEGRAM_TOKEN = "8684473602:AAExeDpJo3OSKZnF3-4tBqzm3un56YtWHpU"
 GEMINI_API_KEY = "AIzaSyA5qKyZfpItVvj2z_lljZhwuW43lBR2o9k"
 
 # --- 2. INITIALIZE SERVICES ---
