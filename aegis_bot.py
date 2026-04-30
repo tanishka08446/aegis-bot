@@ -53,7 +53,7 @@ async def get_aegis_response(user_text):
         system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
     )
     response = client.models.generate_content(
-        model="models/gemini-1.5-flash",
+        model="gemini-1.5-flash-latest",
         contents=user_text,
         config=config,
     )
