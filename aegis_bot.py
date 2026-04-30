@@ -2,6 +2,7 @@ import os
 import asyncio
 import datetime
 import pytz
+import time
 from telegram import Update
 from telegram.ext import Application, MessageHandler, filters, ContextTypes
 from google import genai
@@ -16,8 +17,7 @@ GEMINI_API_KEY = "AIzaSyAAoHaaz7UrPHVuXaSvE1WPShGDPPUU3CQ"
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
-# In the cloud, the .gitignore will prevent uploading your old db.json
-# The line below creates a fresh one on the server.
+# TinyDB creates a fresh database on the server
 db = TinyDB('db.json')
 
 # --- 3. AEGIS IDENTITY ---
@@ -28,7 +28,6 @@ provide insights, and ensure they stay on track with their goals.
 """
 
 # --- 4. FLASK WEB SERVER (THE HEARTBEAT) ---
-# This keeps Render from putting the bot to sleep.
 app_flask = Flask('')
 
 @app_flask.route('/')
@@ -55,6 +54,7 @@ async def get_aegis_response(user_text):
     config = types.GenerateContentConfig(
         system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
     )
+    # Using 2.0-flash for high performance
     response = client.models.generate_content(
         model="gemini-2.0-flash",
         contents=user_text,
@@ -67,12 +67,13 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chat_id = update.effective_chat.id
     timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     
+    # Log incoming traffic to Render console
     print(f"DEBUG: Received message '{user_text}' from {chat_id}")
 
     # Save to database
     db.insert({'date': timestamp, 'text': user_text, 'chat_id': chat_id})
     
-    # Set up reminder for 7:20 PM IST (19:20)
+    # Set up reminder for 19:20 IST
     current_jobs = context.job_queue.get_jobs_by_name(str(chat_id))
     if not current_jobs:
         target_time = datetime.time(hour=19, minute=20, second=0, tzinfo=pytz.timezone('Asia/Kolkata'))
@@ -93,15 +94,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 # --- 6. MAIN EXECUTION ---
 if __name__ == "__main__":
-    print("Aegis is waking up... Timezone: Asia/Kolkata")
-    
-    # 1. Start the web server heartbeat first
+    # 1. Start the Flask heartbeat first
+    print("Heartbeat signal: INITIATING...")
     keep_alive()
     
-    # 2. Start the Telegram Bot
-    # Note: JobQueue requires 'python-telegram-bot[job-queue]'
+    # 2. Give the web server a 5-second head start to satisfy Render's port check
+    time.sleep(5)
+    
+    print("Aegis Identity: ONLINE (Timezone: Asia/Kolkata)")
+    
+    # 3. Build the Application
     application = Application.builder().token(TELEGRAM_TOKEN).build()
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
-    print("System is fully deployed. Listening for Telegram messages...")
+    print("Circuit Complete. Aegis is listening for Telegram traffic...")
+    
+    # 4. Start the bot (Polling mode)
     application.run_polling()
