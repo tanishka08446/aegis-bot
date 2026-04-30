@@ -2,3 +2,4 @@ python-telegram-bot[job-queue]
 google-genai
 tinydb
 pytz
+flask
