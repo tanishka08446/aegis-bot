@@ -45,7 +45,7 @@ async def get_aegis_response(user_text):
         config = types.GenerateContentConfig(
             system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
         )
-        # CHANGED: Using 'gemini-1.5-flash' (most stable for free tier)
+        # REMOVED 'models/' prefix
         response = client.models.generate_content(
             model="gemini-1.5-flash", 
             contents=user_text,
@@ -53,7 +53,6 @@ async def get_aegis_response(user_text):
         )
         return response.text
     except Exception as api_error:
-        # This will show us the EXACT reason in the Render logs
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
 
