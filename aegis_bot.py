@@ -11,7 +11,7 @@ from threading import Thread
 
 # --- 1. YOUR API KEYS ---
 TELEGRAM_TOKEN = "8684473602:AAExeDpJo3OSKZnF3-4tBqzm3un56YtWHpU"
-GEMINI_API_KEY = "AIzaSyBr02AJGe2IOtTNFOQZKUseU58lLEBiJDw"
+GEMINI_API_KEY = "AIzaSyBZPGsjpfXQIIFA1ARXQnmQZB2Tedf0a2A"
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -42,17 +42,14 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        config = types.GenerateContentConfig(
-            system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
-        )
-        # REMOVED 'models/' prefix
+        # No system instructions, no extra config—just a pure test
         response = client.models.generate_content(
-            model="gemini-1.5-flash", 
-            contents=user_text,
-            config=config,
+            model="gemini-1.5-flash",
+            contents=user_text
         )
         return response.text
     except Exception as api_error:
+        # This will tell us if it's 'User location not supported'
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
 
