@@ -31,7 +31,8 @@ def home():
     return "Aegis System: Online and Active"
 
 def run_web():
-    port = int(os.environ.get("PORT", 8080))
+    # Render uses port 10000 by default, 8080 is a safe fallback
+    port = int(os.environ.get("PORT", 10000))
     app_flask.run(host='0.0.0.0', port=port)
 
 def keep_alive():
@@ -42,14 +43,17 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        # No system instructions, no extra config—just a pure test
+        # VERSIONED MODEL: gemini-1.5-flash-001 is the most stable path for v1beta
         response = client.models.generate_content(
-            model="gemini-1.5-flash",
-            contents=user_text
+            model="gemini-1.5-flash-001", 
+            contents=user_text,
+            config=types.GenerateContentConfig(
+                system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
+            )
         )
         return response.text
     except Exception as api_error:
-        # This will tell us if it's 'User location not supported'
+        # This will print the EXACT error in Render Logs if it fails
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
 
@@ -59,34 +63,33 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     print(f"--- INCOMING SIGNAL: {user_text} ---")
 
-    # Step 1: Visual Feedback
+    # Visual feedback in Telegram
     await context.bot.send_chat_action(chat_id=chat_id, action="typing")
 
-    # Step 2: Process with Gemini
     try:
         aegis_reply = await get_aegis_response(user_text)
         await update.message.reply_text(aegis_reply)
         print(f"Reply sent to {chat_id}")
     except Exception as e:
         print(f"AI Error: {e}")
-        await update.message.reply_text("My circuits are a bit jammed. Try that again in a second?")
+        # The 'jammed' message now includes a hint for you to check logs
+        await update.message.reply_text("My circuits are a bit jammed. Check my logs if this keeps happening.")
 
 # --- 6. MAIN EXECUTION ---
 def main():
     print("Step 1: Starting Heartbeat...")
     keep_alive()
     
-    # Increase buffer to 10 seconds to let old Render instances die
-    print("Buffer: Waiting for old sessions to clear...")
+    # This 10-second buffer is CRITICAL for Render deployments
+    print("Buffer: Waiting 10 seconds for old sessions to clear...")
     time.sleep(10)
     
     print("Step 2: Initializing Aegis...")
-    # Add a longer timeout and drop pending updates to clear the 'Conflict'
     application = Application.builder().token(TELEGRAM_TOKEN).build()
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     print("Step 3: CIRCUIT COMPLETE. LISTENING NOW...")
-    # These extra settings help prevent the crash seen in image_57892c.png
+    # drop_pending_updates prevents the 'Conflict' error from old messages
     application.run_polling(drop_pending_updates=True, close_loop=False)
 
 if __name__ == "__main__":
