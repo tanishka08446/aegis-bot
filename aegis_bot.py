@@ -11,7 +11,7 @@ from threading import Thread
 
 # --- 1. YOUR API KEYS ---
 TELEGRAM_TOKEN = "8684473602:AAExeDpJo3OSKZnF3-4tBqzm3un56YtWHpU"
-GEMINI_API_KEY = "AIzaSyA5qKyZfpItVvj2z_lljZhwuW43lBR2o9k"
+GEMINI_API_KEY = "AIzaSyBr02AJGe2IOtTNFOQZKUseU58lLEBiJDw"
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -80,16 +80,18 @@ def main():
     print("Step 1: Starting Heartbeat...")
     keep_alive()
     
-    time.sleep(2)
+    # Increase buffer to 10 seconds to let old Render instances die
+    print("Buffer: Waiting for old sessions to clear...")
+    time.sleep(10)
     
     print("Step 2: Initializing Aegis...")
-    # Built-in polling is best for keeping the cloud connection open
+    # Add a longer timeout and drop pending updates to clear the 'Conflict'
     application = Application.builder().token(TELEGRAM_TOKEN).build()
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     print("Step 3: CIRCUIT COMPLETE. LISTENING NOW...")
-    # drop_pending_updates=True ensures we don't reply to old test messages
-    application.run_polling(drop_pending_updates=True)
+    # These extra settings help prevent the crash seen in image_57892c.png
+    application.run_polling(drop_pending_updates=True, close_loop=False)
 
 if __name__ == "__main__":
     try:
