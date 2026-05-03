@@ -30,7 +30,7 @@ async def get_aegis_response(user_text):
             headers={"Authorization": f"Bearer {OPENROUTER_API_KEY.strip()}"},
             json={
                 # This ID is the 'Universal' free model path
-                "model": "google/gemini-flash-1.5", 
+                "model": "google/gemini-flash-1.5-8b", 
                 "messages": [
                     {"role": "system", "content": SYSTEM_INSTRUCTION},
                     {"role": "user", "content": user_text}
