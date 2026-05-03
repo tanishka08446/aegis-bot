@@ -17,8 +17,9 @@ OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "gpt-4o-mini")
 NOTIFICATION_HOUR = int(os.environ.get("NOTIFICATION_HOUR", "19"))
 TIMEZONE_OFFSET_HOURS = int(os.environ.get("TIMEZONE_OFFSET_HOURS", "0"))
 SYSTEM_INSTRUCTION = (
-    "You are Aegis, a firm, results-driven personal assistant. "
-    "You must respond in a direct, commanding tone with clear orders and practical suggestions, not friendliness."
+    "You are Aegis, a close friend who listens like a real person and talks naturally. "
+    "Respond warmly and simply, with empathy and helpful suggestions. "
+    "Make the conversation feel personal and human, not like a robotic assistant."
 )
 DB_PATH = Path(__file__).with_name("db.json")
 TIMEZONE = timezone(timedelta(hours=TIMEZONE_OFFSET_HOURS))
@@ -39,41 +40,44 @@ def local_fallback_response(user_text, error_message=None):
     text = user_text.lower()
 
     if any(word in text for word in ["sad", "depressed", "unhappy", "bad", "stress", "anxious"]):
-        return "Explain what happened and what you will do next. No excuses."
+        return "That sounds tough. I'm here with you — tell me what's been going on and what you want to do next."
     if any(word in text for word in ["hello", "hi", "hey", "good morning", "good evening"]):
-        return "State your current status and the biggest task you must complete today."
+        return "Hey! Nice to hear from you. How are you feeling today?"
     if any(word in text for word in ["help", "advice", "tips", "guide"]):
-        return "Identify one specific issue and take one action. Then report back when it's done."
+        return "I'm here for you. What are you dealing with right now? Give me the details and we'll figure it out together."
     if any(word in text for word in ["thanks", "thank you"]):
-        return "Acknowledge the progress and keep moving."
+        return "No problem. I'm glad you reached out. Want to talk about what's next?"
 
-    return "Proceed with a short update and a clear next step."
-
+    return "I'm here for you — tell me what's on your mind and I'll respond like someone who cares."
 async def get_aegis_response(user_text):
     def request_aegis():
         try:
-            if not OPENROUTER_API_KEY:
-                return local_fallback_response(user_text, "No API key is configured.")
-
+            # Use Hugging Face free inference API
             response = requests.post(
-                url="https://openrouter.ai/api/v1/chat/completions",
-                headers={"Authorization": f"Bearer {OPENROUTER_API_KEY.strip()}"},
+                url="https://api-inference.huggingface.co/models/microsoft/DialoGPT-medium",
+                headers={"Authorization": f"Bearer {os.environ.get('HUGGINGFACE_API_KEY', '')}"},
                 json={
-                    "model": OPENROUTER_MODEL,
-                    "messages": [
-                        {"role": "system", "content": SYSTEM_INSTRUCTION},
-                        {"role": "user", "content": user_text}
-                    ]
+                    "inputs": {
+                        "past_user_inputs": [],
+                        "generated_responses": [],
+                        "text": user_text
+                    },
+                    "parameters": {
+                        "max_length": 100,
+                        "temperature": 0.7
+                    }
                 },
                 timeout=15
             )
 
-            if response.status_code == 402:
-                return local_fallback_response(user_text, "OpenRouter credits are unavailable.")
             if response.status_code != 200:
-                return f"OpenRouter Error: {response.status_code} - {response.text}"
+                return local_fallback_response(user_text, f"Hugging Face Error: {response.status_code}")
 
-            return response.json()['choices'][0]['message']['content']
+            data = response.json()
+            if isinstance(data, list) and data:
+                return data[0].get("generated_text", "").strip()
+            return local_fallback_response(user_text, "Unexpected response format")
+
         except Exception as exc:
             return local_fallback_response(user_text, str(exc))
 
@@ -184,8 +188,7 @@ async def weekly_report_job(context: ContextTypes.DEFAULT_TYPE):
 def validate_environment():
     if not TELEGRAM_TOKEN:
         raise RuntimeError("Missing required environment variable: TELEGRAM_TOKEN")
-    if not OPENROUTER_API_KEY:
-        print("WARNING: OPENROUTER_API_KEY is not configured. The bot will use local fallback responses.")
+    # No longer require OpenRouter API key
 
 # --- 4. MAIN ---
 def main():
@@ -208,7 +211,7 @@ def main():
         name="weekly_report",
     )
 
-    print("CIRCUIT COMPLETE - OPENROUTER ACTIVE")
+    print("CIRCUIT COMPLETE - HUGGING FACE ACTIVE")
     application.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
