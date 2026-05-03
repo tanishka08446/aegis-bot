@@ -29,7 +29,8 @@ async def get_aegis_response(user_text):
             url="https://openrouter.ai/api/v1/chat/completions",
             headers={"Authorization": f"Bearer {OPENROUTER_API_KEY.strip()}"},
             json={
-                "model": "google/gemini-flash-1.5-free", # Use the stable free model ID
+                # This ID is the 'Universal' free model path
+                "model": "google/gemini-flash-1.5", 
                 "messages": [
                     {"role": "system", "content": SYSTEM_INSTRUCTION},
                     {"role": "user", "content": user_text}
@@ -38,6 +39,7 @@ async def get_aegis_response(user_text):
             timeout=15
         )
         
+        # This will help us see if there's a credits/billing issue
         if response.status_code != 200:
             return f"OpenRouter Error: {response.status_code} - {response.text}"
             
