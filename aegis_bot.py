@@ -27,20 +27,26 @@ async def get_aegis_response(user_text):
     try:
         response = requests.post(
             url="https://openrouter.ai/api/v1/chat/completions",
-            headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"},
+            headers={"Authorization": f"Bearer {OPENROUTER_API_KEY.strip()}"}, # .strip() removes hidden spaces
             json={
                 "model": "google/gemini-2.0-flash-lite-preview:free",
                 "messages": [
                     {"role": "system", "content": SYSTEM_INSTRUCTION},
                     {"role": "user", "content": user_text}
                 ]
-            }
+            },
+            timeout=15 # Don't wait forever
         )
+        
+        # This will tell us if the key is actually working
+        if response.status_code != 200:
+            return f"OpenRouter Error: {response.status_code} - {response.text}"
+            
         return response.json()['choices'][0]['message']['content']
     except Exception as e:
-        print(f"DEBUG - API Error: {e}")
-        return "System rebooting. Please try again."
-
+        print(f"DEBUG - Connection Error: {e}")
+        return f"Error: {str(e)}"
+    
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_chat_action(chat_id=update.effective_chat.id, action="typing")
     reply = await get_aegis_response(update.message.text)
