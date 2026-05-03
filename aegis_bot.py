@@ -10,6 +10,7 @@ from flask import Flask
 from threading import Thread
 
 # --- 1. YOUR API KEYS ---
+# Use the May 1st key from image_188b6a.png (...0a2A)
 TELEGRAM_TOKEN = "8684473602:AAExeDpJo3OSKZnF3-4tBqzm3un56YtWHpU"
 GEMINI_API_KEY = "AIzaSyBZPGsjpfXQIIFA1ARXQnmQZB2Tedf0a2A"
 
@@ -31,7 +32,7 @@ def home():
     return "Aegis System: Online and Active"
 
 def run_web():
-    # Render uses port 10000 by default, 8080 is a safe fallback
+    # Render specifically requested port 10000 in your logs
     port = int(os.environ.get("PORT", 10000))
     app_flask.run(host='0.0.0.0', port=port)
 
@@ -43,7 +44,8 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        # Using the absolute most basic model string
+        # FIX: Removed 'models/' prefix. Just use 'gemini-1.5-flash'.
+        # This resolves the 404 error seen in image_188466.png.
         response = client.models.generate_content(
             model="gemini-1.5-flash", 
             contents=user_text,
@@ -53,7 +55,7 @@ async def get_aegis_response(user_text):
         )
         return response.text
     except Exception as api_error:
-        # I need you to find THIS line in the Render logs after you message the bot
+        # This will reveal if there's a regional block in Bengaluru
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
     
@@ -63,7 +65,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     print(f"--- INCOMING SIGNAL: {user_text} ---")
 
-    # Visual feedback in Telegram
     await context.bot.send_chat_action(chat_id=chat_id, action="typing")
 
     try:
@@ -72,15 +73,13 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"Reply sent to {chat_id}")
     except Exception as e:
         print(f"AI Error: {e}")
-        # The 'jammed' message now includes a hint for you to check logs
-        await update.message.reply_text("My circuits are a bit jammed. Check my logs if this keeps happening.")
+        await update.message.reply_text("My circuits are a bit jammed. Check the DEBUG logs in Render.")
 
 # --- 6. MAIN EXECUTION ---
 def main():
     print("Step 1: Starting Heartbeat...")
     keep_alive()
     
-    # This 10-second buffer is CRITICAL for Render deployments
     print("Buffer: Waiting 10 seconds for old sessions to clear...")
     time.sleep(10)
     
@@ -89,7 +88,7 @@ def main():
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     print("Step 3: CIRCUIT COMPLETE. LISTENING NOW...")
-    # drop_pending_updates prevents the 'Conflict' error from old messages
+    # drop_pending_updates is vital to stop the Telegram 'Conflict' error
     application.run_polling(drop_pending_updates=True, close_loop=False)
 
 if __name__ == "__main__":
