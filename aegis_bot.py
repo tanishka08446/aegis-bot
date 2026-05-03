@@ -43,9 +43,9 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        # VERSIONED MODEL: gemini-1.5-flash-001 is the most stable path for v1beta
+        # Using the absolute most basic model string
         response = client.models.generate_content(
-            model="gemini-1.5-flash-001", 
+            model="gemini-1.5-flash", 
             contents=user_text,
             config=types.GenerateContentConfig(
                 system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
@@ -53,10 +53,10 @@ async def get_aegis_response(user_text):
         )
         return response.text
     except Exception as api_error:
-        # This will print the EXACT error in Render Logs if it fails
+        # I need you to find THIS line in the Render logs after you message the bot
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
-
+    
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_text = update.message.text
     chat_id = update.effective_chat.id
