@@ -9,10 +9,10 @@ from google.genai import types
 from flask import Flask
 from threading import Thread
 
-# --- 1. YOUR API KEYS ---
-# Use the May 1st key from image_188b6a.png (...0a2A)
-TELEGRAM_TOKEN = "8684473602:AAExeDpJo3OSKZnF3-4tBqzm3un56YtWHpU"
-GEMINI_API_KEY = "AIzaSyBZPGsjpfXQIIFA1ARXQnmQZB2Tedf0a2A"
+# --- 1. YOUR API KEYS (PULLED FROM RENDER SETTINGS) ---
+# Ensure you added TELEGRAM_TOKEN and GEMINI_API_KEY in the Render 'Environment' tab
+TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 # --- 2. INITIALIZE SERVICES ---
 client = genai.Client(api_key=GEMINI_API_KEY)
@@ -32,7 +32,7 @@ def home():
     return "Aegis System: Online and Active"
 
 def run_web():
-    # Render specifically requested port 10000 in your logs
+    # Render uses port 10000 (detected in image_18260d.png)
     port = int(os.environ.get("PORT", 10000))
     app_flask.run(host='0.0.0.0', port=port)
 
@@ -44,13 +44,18 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        # We are using the absolute ID to bypass the 'Not Found' error
+        # Simplified call: SDK handles the 'models/' prefix automatically.
+        # This addresses the 404 error seen in your May 3rd logs.
         response = client.models.generate_content(
             model="gemini-1.5-flash", 
-            contents=user_text
+            contents=user_text,
+            config=types.GenerateContentConfig(
+                system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
+            )
         )
         return response.text
     except Exception as api_error:
+        # If this fails, the DEBUG line will tell us if it's an Auth or Region issue
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
     
@@ -75,6 +80,7 @@ def main():
     print("Step 1: Starting Heartbeat...")
     keep_alive()
     
+    # 10-second buffer to let the old 'Conflict' instance expire
     print("Buffer: Waiting 10 seconds for old sessions to clear...")
     time.sleep(10)
     
@@ -83,7 +89,6 @@ def main():
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
     
     print("Step 3: CIRCUIT COMPLETE. LISTENING NOW...")
-    # drop_pending_updates is vital to stop the Telegram 'Conflict' error
     application.run_polling(drop_pending_updates=True, close_loop=False)
 
 if __name__ == "__main__":
