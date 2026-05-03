@@ -37,21 +37,17 @@ Thread(target=run_web, daemon=True).start()
 # --- 3. AI LOGIC (OPENROUTER) ---
 def local_fallback_response(user_text, error_message=None):
     text = user_text.lower()
-    if error_message:
-        prefix = "I'm having trouble reaching the AI service right now. "
-    else:
-        prefix = ""
 
     if any(word in text for word in ["sad", "depressed", "unhappy", "bad", "stress", "anxious"]):
-        return prefix + "I'm sorry you're feeling that way. I'm here to listen — what can I support you with?"
+        return "Explain what happened and what you will do next. No excuses."
     if any(word in text for word in ["hello", "hi", "hey", "good morning", "good evening"]):
-        return prefix + "Hi there! Tell me how your day is going."
+        return "State your current status and the biggest task you must complete today."
     if any(word in text for word in ["help", "advice", "tips", "guide"]):
-        return prefix + "I can share a few simple tips: take a deep breath, break problems into smaller steps, and reach out to someone you trust."
+        return "Identify one specific issue and take one action. Then report back when it's done."
     if any(word in text for word in ["thanks", "thank you"]):
-        return prefix + "You're welcome! I'm always here if you want to talk more."
+        return "Acknowledge the progress and keep moving."
 
-    return prefix + "I don't have full AI access right now, but I'm here to chat. Please tell me more about what's on your mind."
+    return "Proceed with a short update and a clear next step."
 
 async def get_aegis_response(user_text):
     def request_aegis():
