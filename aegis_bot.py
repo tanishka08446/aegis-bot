@@ -10,6 +10,7 @@ from threading import Thread
 # --- 1. CONFIGURATION ---
 TELEGRAM_TOKEN = os.environ.get("TELEGRAM_TOKEN")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "gpt-4o-mini")
 SYSTEM_INSTRUCTION = "You are Aegis, a sharp, supportive, data-driven life partner."
 
 # --- 2. HEARTBEAT SERVER ---
@@ -31,8 +32,7 @@ async def get_aegis_response(user_text):
                 url="https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {OPENROUTER_API_KEY.strip()}"},
                 json={
-                    # This ID is the 'Universal' free model path
-                    "model": "google/gemini-flash-1.5-8b",
+                    "model": OPENROUTER_MODEL,
                     "messages": [
                         {"role": "system", "content": SYSTEM_INSTRUCTION},
                         {"role": "user", "content": user_text}
