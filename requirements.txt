@@ -1,5 +1,5 @@
 python-telegram-bot[job-queue]
-google-genai
+google-genai==0.3.0
 tinydb
 pytz
 flask

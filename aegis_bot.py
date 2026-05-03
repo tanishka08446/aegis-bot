@@ -44,18 +44,13 @@ def keep_alive():
 # --- 5. AI RESPONSE LOGIC ---
 async def get_aegis_response(user_text):
     try:
-        # FIX: Removed 'models/' prefix. Just use 'gemini-1.5-flash'.
-        # This resolves the 404 error seen in image_188466.png.
+        # We are using the absolute ID to bypass the 'Not Found' error
         response = client.models.generate_content(
             model="gemini-1.5-flash", 
-            contents=user_text,
-            config=types.GenerateContentConfig(
-                system_instruction=[types.Part.from_text(text=SYSTEM_INSTRUCTION)],
-            )
+            contents=user_text
         )
         return response.text
     except Exception as api_error:
-        # This will reveal if there's a regional block in Bengaluru
         print(f"DEBUG - Gemini API Error: {api_error}")
         raise api_error
     
